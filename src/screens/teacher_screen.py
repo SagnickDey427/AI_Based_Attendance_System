@@ -1,4 +1,5 @@
 import streamlit as st
+from src.pipelines.face_pipeline import predict_attendance
 from src.components.dialog_add_photos import add_photos_dialog
 from src.components.dialog_share_subject import share_subject_dialog
 from src.components.subject_card import subject_card
@@ -7,7 +8,9 @@ from src.ui.base_layout import style_base_layout
 from src.ui.base_layout import style_bg_dashboard
 from src.components.header import header_dashboard
 from src.components.footer import footer
-from src.database.db import create_teacher,check_teacher_exist, get_teacher_subjects,teacher_login
+from src.database.db import create_teacher,check_teacher_exist, get_selected_subject_students, get_teacher_subjects,teacher_login
+import numpy as np
+from datetime import datetime
 
 def register_teacher(teacher_name,teacher_username,teacher_pass,teacher_pass_confirm):
     if not teacher_name or not teacher_username or not teacher_pass or not teacher_pass_confirm:
@@ -167,7 +170,7 @@ def teacher_tab_take_attendance():
 
     if "attendance_images" not in st.session_state:
         st.session_state.attendance_images = []
-
+    # Get all the subjects and create a list to choose from
     subject_list = get_teacher_subjects(teacherId)
     if not subject_list:
         st.info("You don't have any subjects, please create one first.")
@@ -175,12 +178,81 @@ def teacher_tab_take_attendance():
     subject_options = {f"{s['subject_code']} - {s['subject_name']}":f"{s['subject_id']}" for s in subject_list}
 
     col1,col2 = st.columns([3,1])
-    selected_subject_options = None
+    selected_subject_label = None
     with col1:
-        selected_subject_options = st.selectbox("Select a subject",options=list(subject_options.keys()))
+        selected_subject_label = st.selectbox("Select a subject",options=list(subject_options.keys()))
     with col2:
         if st.button("➕ Add photos",icon=":materials/monochrome_photos:",type='primary', width='stretch'):
-            add_photos_dialog()
+            add_photos_dialog() # Dialog box to add photos, it'll be added to the session_state attendance_images
+    selected_subject_ids = subject_options[selected_subject_label]
+    st.divider()
+    # Show all the photos uploaded
+    if "attendance_images" in st.session_state:
+        st.header("All photos")
+        photo_cols = st.columns(4)
+        for idx, img in enumerate(st.session_state.attendance_images):
+            with photo_cols[idx % 4]:
+                st.image(image=img,caption=f"Photo {idx+1}",width='stretch')
+
+    col1,col2,col3 = st.columns(3)
+    with col1:
+        if st.button("Remove all photos",type='secondary',width='stretch'):
+            st.session_state.attendance_images=[]
+            st.rerun()
+    with col2:
+        has_photo = bool(st.session_state.attendance_images)
+        if has_photo:
+            if st.button("analyse photos",type='primary',width='stretch'):
+                with st.spinner("Deep analysing the photos"):
+                    detected_ids={} # Stores stdId : [photo 1, photo 2] like this
+                    # Convert the photos into RGB (a commonground) for better analysis
+                    for idx , img in enumerate(st.session_state.attendance_images):
+                        img_arr = np.array(img.convert('RGB'))
+                        detected , _,_ = predict_attendance(img_arr)
+
+                        if detected:
+                            for sid in detected.keys(): # Add each detected student in that dict : detected_ids
+                                student_id = int[sid]
+                                detected_ids.setdefault(student_id,[]).append(f"Photo {idx+1}")
+                    # collect all students in the current course
+                    enrolled_students = get_selected_subject_students(selected_subject_ids)
+                    if not enrolled_students:
+                        st.warning("No students in this course.")
+                    else:
+                        # results for showcase , attendance_logs for database entry
+                        results = []
+                        attendance_to_logs = []
+
+                        current_time = datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
+
+                        # Process each student and add their details in results and attendace_logs lists
+                        for node in enrolled_students:
+                            student = node['students']
+
+                            sources = detected_ids.get(int(student['student_id']),[])
+                            is_present = len(sources) > 0
+                            results.append({
+                                "Name":student['student_name'],
+                                "ID":student['student_id'],
+                                "Source":sources,
+                                "Status":"✅ Present" if is_present else "❌ Absent"
+
+                            })
+
+                            attendance_to_logs.append({
+                                "student_id":student['student_id'],
+                                "subject_id":selected_subject_ids,
+                                "timestamp":current_time,
+                                "is_present":bool(is_present)
+                            })
+
+                    #Dialog to showcase the attendance and add it to database
+                    # attendance_result_dialog(pd.DataFrame(results),attendance_to_logs)
+                    
+
+
+
+
 
 
 

@@ -93,3 +93,9 @@ def get_subject_name(sub_code):
     if res.data:
         return res.data[0]
     return None
+
+def get_selected_subject_students(selected_subjects):
+    resp = supabase.table("subject_students").select('*,students(*)').eq('subject_id',selected_subjects).execute()
+    if resp :
+        return resp.data
+    return None
