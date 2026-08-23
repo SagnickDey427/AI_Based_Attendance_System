@@ -99,3 +99,7 @@ def get_selected_subject_students(selected_subjects):
     if resp :
         return resp.data
     return None
+
+def log_attendance(logs):
+    resp = supabase.table('attendance_logs').insert(logs).execute()
+    return resp.data

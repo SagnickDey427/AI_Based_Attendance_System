@@ -1,4 +1,6 @@
+import pandas as pd
 import streamlit as st
+from src.components.dialog_display_result import attendance_result_dialog
 from src.pipelines.face_pipeline import predict_attendance
 from src.components.dialog_add_photos import add_photos_dialog
 from src.components.dialog_share_subject import share_subject_dialog
@@ -182,7 +184,7 @@ def teacher_tab_take_attendance():
     with col1:
         selected_subject_label = st.selectbox("Select a subject",options=list(subject_options.keys()))
     with col2:
-        if st.button("➕ Add photos",icon=":materials/monochrome_photos:",type='primary', width='stretch'):
+        if st.button("➕ Add photos",type='primary', width='stretch'):
             add_photos_dialog() # Dialog box to add photos, it'll be added to the session_state attendance_images
     selected_subject_ids = subject_options[selected_subject_label]
     st.divider()
@@ -212,7 +214,7 @@ def teacher_tab_take_attendance():
 
                         if detected:
                             for sid in detected.keys(): # Add each detected student in that dict : detected_ids
-                                student_id = int[sid]
+                                student_id = int(sid)
                                 detected_ids.setdefault(student_id,[]).append(f"Photo {idx+1}")
                     # collect all students in the current course
                     enrolled_students = get_selected_subject_students(selected_subject_ids)
@@ -232,7 +234,7 @@ def teacher_tab_take_attendance():
                             sources = detected_ids.get(int(student['student_id']),[])
                             is_present = len(sources) > 0
                             results.append({
-                                "Name":student['student_name'],
+                                "Name":student['name'],
                                 "ID":student['student_id'],
                                 "Source":sources,
                                 "Status":"✅ Present" if is_present else "❌ Absent"
@@ -247,8 +249,11 @@ def teacher_tab_take_attendance():
                             })
 
                     #Dialog to showcase the attendance and add it to database
-                    # attendance_result_dialog(pd.DataFrame(results),attendance_to_logs)
-                    
+                    attendance_result_dialog(pd.DataFrame(results),attendance_to_logs)
+    with col3:
+        if st.button("Take voice attendance",type='tertiary',width='stretch'):
+            pass
+            #voice_attendance_dialog()
 
 
 
