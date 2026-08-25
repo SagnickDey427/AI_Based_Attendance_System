@@ -103,3 +103,10 @@ def get_selected_subject_students(selected_subjects):
 def log_attendance(logs):
     resp = supabase.table('attendance_logs').insert(logs).execute()
     return resp.data
+
+def get_teacher_records(teacherId):
+    # since attendance logs doesn't have teacherId but has subject_id, and subjects table has teacher_id so we create a inner join between both and then find the rows that match with our given teacherId
+    resp = supabase.table('attendance_logs').select('*,subjects!inner(*)').eq('subjects.teacher_id',teacherId).execute()
+    if resp.data:
+        return resp.data
+    return None

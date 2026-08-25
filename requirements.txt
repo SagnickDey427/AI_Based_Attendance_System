@@ -1,3 +1,4 @@
+streamlit
 # Utils
 numpy
 pandas
@@ -17,8 +18,7 @@ segno
 #image pre-processing
 pillow
 
-#Frontend
-streamlit
+
 
 #Voice pipeline
 librosa

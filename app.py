@@ -5,6 +5,11 @@ from src.screens.student_screen import student_screen
 from src.screens.teacher_screen import teacher_screen
 
 def main():
+    
+    st.set_page_config(
+        page_title="FaceIn - Making attendance faster using AI",
+        page_icon="http://localhost:8501/media/40ba58a22011655f3200208879a726fb.png"
+    )
     if 'is_logged_in' not in st.session_state:
         st.session_state.is_logged_in=False
     if 'user_role' not in st.session_state:

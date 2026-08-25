@@ -11,7 +11,7 @@ from src.ui.base_layout import style_base_layout
 from src.ui.base_layout import style_bg_dashboard
 from src.components.header import header_dashboard
 from src.components.footer import footer
-from src.database.db import create_teacher,check_teacher_exist, get_selected_subject_students, get_teacher_subjects,teacher_login
+from src.database.db import create_teacher,check_teacher_exist, get_selected_subject_students, get_teacher_records, get_teacher_subjects,teacher_login
 import numpy as np
 from datetime import datetime
 
@@ -291,6 +291,50 @@ def teacher_tab_manage_subjects():
 
 def teacher_tab_attendance_records():
     st.subheader("Attendance records") 
+    # first we need the teacher id
+    teacherId = st.session_state.teacher_data['teacher_id']
+    
+    # find all the records related to that teacher
+    records = get_teacher_records(teacherId)
+    if records is None:
+        return
+    
+    
+    # Clean representation of the records
+    data =[]
+    
+    for r in records:
+        ts = r.get('timestamp')
+        data.append({
+            "ts_group":ts.split(".")[0] if ts else None,
+            "Time":datetime.fromisoformat(ts).strftime("%Y-%m-%d %I:%M %p") if ts else "N.A",
+            "Subject":r['subjects']['subject_name'],
+            "Subject Code":r['subjects']['subject_code'],
+            "Is_present":bool(r.get('is_present',False))
+        })
+        
+    # Now create a df of that clean records so that we can perform aggregrate poperations on it.
+    df = pd.DataFrame(data)
+    
+    # Aggegrate rows and find total students and present students count
+    summary = (
+        df.groupby(['ts_group','Time','Subject','Subject Code']).agg(
+            Present_Count = ('Is_present','sum'),
+            Total_Count = ('Is_present','count')
+        ).reset_index()
+    )
+    
+    # Showcase column for the present/total students 
+    summary['Attendance Stats'] = (
+        "✅" + summary['Present_Count'].astype(str) + "/" + summary['Total_Count'].astype(str) + "students"
+    )
+    
+    #final cleaned df
+    cleaned_df = summary.sort_values(by='ts_group',ascending=False)[['Time','Subject','Subject Code','Attendance Stats']]
+    
+    
+    st.dataframe(cleaned_df,width='stretch',hide_index=True)
+    
 
 
 
