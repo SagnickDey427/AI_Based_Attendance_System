@@ -1,5 +1,6 @@
 import pandas as pd
 import streamlit as st
+from src.components.dialog_voice_attendance import voice_attendance_dialog
 from src.components.dialog_display_result import attendance_result_dialog
 from src.pipelines.face_pipeline import predict_attendance
 from src.components.dialog_add_photos import add_photos_dialog
@@ -179,7 +180,7 @@ def teacher_tab_take_attendance():
         return 
     subject_options = {f"{s['subject_code']} - {s['subject_name']}":f"{s['subject_id']}" for s in subject_list}
 
-    col1,col2 = st.columns([3,1])
+    col1,col2 = st.columns([3,1],vertical_alignment='bottom')
     selected_subject_label = None
     with col1:
         selected_subject_label = st.selectbox("Select a subject",options=list(subject_options.keys()))
@@ -197,12 +198,13 @@ def teacher_tab_take_attendance():
                 st.image(image=img,caption=f"Photo {idx+1}",width='stretch')
 
     col1,col2,col3 = st.columns(3)
+    has_photo = bool(st.session_state.attendance_images)
     with col1:
-        if st.button("Remove all photos",type='secondary',width='stretch'):
-            st.session_state.attendance_images=[]
-            st.rerun()
+        if has_photo:
+            if st.button("Remove all photos",type='secondary',width='stretch'):
+                st.session_state.attendance_images=[]
+                st.rerun()
     with col2:
-        has_photo = bool(st.session_state.attendance_images)
         if has_photo:
             if st.button("analyse photos",type='primary',width='stretch'):
                 with st.spinner("Deep analysing the photos"):
@@ -252,8 +254,7 @@ def teacher_tab_take_attendance():
                     attendance_result_dialog(pd.DataFrame(results),attendance_to_logs)
     with col3:
         if st.button("Take voice attendance",type='tertiary',width='stretch'):
-            pass
-            #voice_attendance_dialog()
+            voice_attendance_dialog(selected_subject_ids)
 
 
 
