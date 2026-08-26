@@ -2,20 +2,17 @@ import time
 import streamlit as st
 from PIL import Image
 
-if "processed_file_ids" not in st.session_state:
-    st.session_state.processed_file_ids = set()
 
-# Ensure the image list exists in session state before the dialog opens
-if "attendance_images" not in st.session_state:
-    st.session_state.attendance_images = []
 
 @st.dialog("Upload or take photos for attendance")
 def add_photos_dialog():
-    st.write("Upload or take photos for attendance")
-
-    # FIX 1: Remove the else statement that was forcefully resetting the tab on every rerun
+    if "processed_file_ids" not in st.session_state:
+        st.session_state.processed_file_ids = set()
+    if "attendance_images" not in st.session_state:
+        st.session_state.attendance_images = []
     if "photo_tab" not in st.session_state:
         st.session_state.photo_tab = ""
+    st.write("Upload or take photos for attendance")
 
     tab1, tab2 = st.columns(2)
 
@@ -42,6 +39,7 @@ def add_photos_dialog():
     if st.session_state.photo_tab == "upload":
         # Removed the on_change callback completely
         uploaded_files = st.file_uploader("Upload files", type=['jpg','png','jpeg'], accept_multiple_files=True)
+        
         
         if uploaded_files:
             new_files_added = False
