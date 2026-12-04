@@ -1,3 +1,5 @@
+# Project : AI-based Attendance System built for students and teachers for easy attendance take-in
+
 ## Image Processing & Recognition Pipeline
 
 ```
