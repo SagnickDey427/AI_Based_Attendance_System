@@ -32,6 +32,8 @@ One-vs-one voting always produces exactly one winner, but not necessarily the *c
 ### Limitations
 - There is **no explicit handling of brightness, lighting or blur** during capture. HOG may normalize image contrast slightly internally, but the pipeline has no dedicated step for these issues. Poor lighting or blurry images can reduce accuracy.
 
+## Voice processing pipeline
+
 
 ## App link : 
 ```
