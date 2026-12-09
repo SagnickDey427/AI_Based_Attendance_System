@@ -39,3 +39,9 @@ One-vs-one voting always produces exactly one winner, but not necessarily the *c
 ```
  https://facein-main.streamlit.app
 ```
+
+
+## Visualise the project on : 
+```
+https://gitdiagram.com/sagnickdey427/ai_based_attendance_system
+```
